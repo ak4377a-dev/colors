@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>圆形色彩表</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f0f2f5;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #3b82f6;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0f172a;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.25s ease, color 0.25s ease;
+      padding: 16px 14px 36px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .title-group h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .title-group p {
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .segmented-ctrl {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .segmented-ctrl button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .segmented-ctrl button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 780px) {
+      .main-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+      }
+      .controls {
+        width: auto;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .wheel-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #segmentedSvg, #continuousCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #continuousCanvas {
+      border-radius: 50%;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    }
+
+    .hidden { display: none !important; }
+
+    .segment-path {
+      cursor: pointer;
+    }
+
+    .segment-path.selected {
+      stroke: #ffffff;
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 4px rgba(0,0,0,0.45));
+    }
+
+    #reticle {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 1.5px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.35);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .brightness-wrap {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .brightness-wrap input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .preview-banner {
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .preview-hex {
+      font-size: 1.55rem;
+      font-weight: 800;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    .contrast-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-end;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.22);
+    }
+
+    .params-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .param-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+    }
+
+    .param-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      width: 48px;
+      flex-shrink: 0;
+    }
+
+    .param-value {
+      flex: 1;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .copy-btn:active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .harmony-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .harmony-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    .harmony-box span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    .swatch {
+      flex: 1;
+      height: 28px;
+      border-radius: 7px;
+      cursor: pointer;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+
+    .history-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .history-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>圆形色彩表</h1>
+        <p>点击色环任意区域，实时获取色彩参数与配色方案</p>
+      </div>
+      <div class="controls">
+        <div class="segmented-ctrl">
+          <button id="btnSegmented" class="active" type="button">分段色环</button>
+          <button id="btnContinuous" type="button">连续色轮</button>
+        </div>
+        <button id="btnTheme" class="icon-btn" type="button">🌙 深色</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <section class="card wheel-card">
+        <div class="wheel-stage" id="wheelStage">
+          <svg id="segmentedSvg" viewBox="0 0 440 440"></svg>
+          <canvas id="continuousCanvas" width="360" height="360" class="hidden"></canvas>
+          <div id="reticle" class="hidden"></div>
+        </div>
+        <div id="brightnessWrap" class="brightness-wrap hidden">
+          <label for="brightnessSlider">明度</label>
+          <input id="brightnessSlider" type="range" min="15" max="100" value="100" />
+          <span id="brightnessVal">100%</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div id="previewBanner" class="preview-banner">
+          <div>
+            <div style="font-size:0.75rem; opacity:0.85; font-weight:600; margin-bottom:2px;">当前选中颜色</div>
+            <div id="previewHex" class="preview-hex">#3B82F6</div>
+          </div>
+          <div class="contrast-badges">
+            <div id="contrastWhite" class="badge">白字 --</div>
+            <div id="contrastBlack" class="badge">黑字 --</div>
+          </div>
+        </div>
+
+        <div class="params-list">
+          <div class="param-row">
+            <span class="param-label">HEX</span>
+            <span id="valHex" class="param-value">#3B82F6</span>
+            <button class="copy-btn" data-copy="valHex">复制</button>
+          </div>
+          <div class="param-row">
+            <span class="param-label">RGB</span>
+            <span id="valRgb" class="param-value">rgb(59, 130, 246)</span>
+            <button class="copy-btn" data-copy="valRgb">复制</button>
+          </div>
+          <div class="param-row">
+            <span class="param-label">HSL</span>
+            <span id="valHsl" class="param-value">hsl(217, 91%, 60%)</span>
+            <button class="copy-btn" data-copy="valHsl">复制</button>
+          </div>
+          <div class="param-row">
+            <span class="param-label">HSV</span>
+            <span id="valHsv" class="param-value">hsv(217, 76%, 96%)</span>
+            <button class="copy-btn" data-copy="valHsv">复制</button>
+          </div>
+          <div class="param-row">
+            <span class="param-label">CMYK</span>
+            <span id="valCmyk" class="param-value">cmyk(76%, 47%, 0%, 4%)</span>
+            <button class="copy-btn" data-copy="valCmyk">复制</button>
+          </div>
+        </div>
+
+        <div class="section-title">色彩搭配推荐</div>
+        <div class="harmony-grid">
+          <div class="harmony-box"><span>互补色</span><div id="harmComp" class="swatch-row"></div></div>
+          <div class="harmony-box"><span>类似色</span><div id="harmAnalog" class="swatch-row"></div></div>
+          <div class="harmony-box"><span>三等分色</span><div id="harmTriad" class="swatch-row"></div></div>
+        </div>
+
+        <div class="section-title">最近选取</div>
+        <div id="historyRow" class="history-row"></div>
+      </section>
+    </div>
+  </div>
+  <div id="toast" class="toast">已复制</div>
+
+  <script>
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360;
+      s /= 100; l /= 100;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c / 2;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) [r, g, b] = [c, x, 0];
+      else if (h < 120) [r, g, b] = [x, c, 0];
+      else if (h < 180) [r, g, b] = [0, c, x];
+      else if (h < 240) [r, g, b] = [0, x, c];
+      else if (h < 300) [r, g, b] = [x, 0, c];
+      else [r, g, b] = [c, 0, x];
+      return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+    }
+
+    function hsvToRgb(h, s, v) {
+      h = ((h % 360) + 360) % 360;
+      s /= 100; v /= 100;
+      const c = v * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = v - c;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) [r, g, b] = [c, x, 0];
+      else if (h < 120) [r, g, b] = [x, c, 0];
+      else if (h < 180) [r, g, b] = [0, c, x];
+      else if (h < 240) [r, g, b] = [0, x, c];
+      else if (h < 300) [r, g, b] = [x, 0, c];
+      else [r, g, b] = [c, 0, x];
+      return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+        else if (max === g) h = ((b - r) / d + 2) * 60;
+        else h = ((r - g) / d + 4) * 60;
+      }
+      return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+    }
+
+    function rgbToHsv(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+      let h = 0;
+      const s = max === 0 ? 0 : d / max;
+      if (max !== min) {
+        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+        else if (max === g) h = ((b - r) / d + 2) * 60;
+        else h = ((r - g) / d + 4) * 60;
+      }
+      return { h: Math.round(h), s: Math.round(s * 100), v: Math.round(max * 100) };
+    }
+
+    function rgbToCmyk(r, g, b) {
+      const rp = r / 255, gp = g / 255, bp = b / 255;
+      const k = 1 - Math.max(rp, gp, bp);
+      if (k === 1) return { c: 0, m: 0, y: 0, k: 100 };
+      return {
+        c: Math.round(((1 - rp - k) / (1 - k)) * 100),
+        m: Math.round(((1 - gp - k) / (1 - k)) * 100),
+        y: Math.round(((1 - bp - k) / (1 - k)) * 100),
+        k: Math.round(k * 100)
+      };
+    }
+
+    function luminance(r, g, b) {
+      const a = [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+      return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+    }
+
+    function contrastRatio(c1, c2) {
+      const l1 = luminance(c1.r, c1.g, c1.b), l2 = luminance(c2.r, c2.g, c2.b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    const svg = document.getElementById("segmentedSvg");
+    const canvas = document.getElementById("continuousCanvas");
+    const ctx = canvas.getContext("2d");
+    const reticle = document.getElementById("reticle");
+    const brightnessWrap = document.getElementById("brightnessWrap");
+    const brightnessSlider = document.getElementById("brightnessSlider");
+    const brightnessVal = document.getElementById("brightnessVal");
+    const previewBanner = document.getElementById("previewBanner");
+    const previewHex = document.getElementById("previewHex");
+    const contrastWhite = document.getElementById("contrastWhite");
+    const contrastBlack = document.getElementById("contrastBlack");
+    const valHex = document.getElementById("valHex");
+    const valRgb = document.getElementById("valRgb");
+    const valHsl = document.getElementById("valHsl");
+    const valHsv = document.getElementById("valHsv");
+    const valCmyk = document.getElementById("valCmyk");
+    const harmComp = document.getElementById("harmComp");
+    const harmAnalog = document.getElementById("harmAnalog");
+    const harmTriad = document.getElementById("harmTriad");
+    const historyRow = document.getElementById("historyRow");
+    const toast = document.getElementById("toast");
+
+    let centerCircle, centerText, selectedPathEl = null, historyColors = [], currentV = 100;
+
+    function buildSegmentedWheel() {
+      const cx = 220, cy = 220, hues = 24;
+      const rings = [
+        { rIn: 62, rOut: 92, l: 84, s: 88 },
+        { rIn: 92, rOut: 122, l: 70, s: 90 },
+        { rIn: 122, rOut: 152, l: 55, s: 92 },
+        { rIn: 152, rOut: 182, l: 42, s: 88 },
+        { rIn: 182, rOut: 212, l: 28, s: 82 }
+      ];
+      const ns = "http://www.w3.org/2000/svg";
+      svg.innerHTML = "";
+      rings.forEach((ring, ringIdx) => {
+        for (let i = 0; i < hues; i++) {
+          const hue = i * (360 / hues);
+          const a1 = ((hue - 90) * Math.PI) / 180;
+          const a2 = (((hue + 360 / hues) - 90) * Math.PI) / 180;
+          const x1 = cx + ring.rOut * Math.cos(a1), y1 = cy + ring.rOut * Math.sin(a1);
+          const x2 = cx + ring.rOut * Math.cos(a2), y2 = cy + ring.rOut * Math.sin(a2);
+          const x3 = cx + ring.rIn * Math.cos(a2), y3 = cy + ring.rIn * Math.sin(a2);
+          const x4 = cx + ring.rIn * Math.cos(a1), y4 = cy + ring.rIn * Math.sin(a1);
+          const d = `M ${x1} ${y1} A ${ring.rOut} ${ring.rOut} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${ring.rIn} ${ring.rIn} 0 0 0 ${x4} ${y4} Z`;
+          const rgb = hslToRgb(hue, ring.s, ring.l);
+          const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+          const path = document.createElementNS(ns, "path");
+          path.setAttribute("d", d);
+          path.setAttribute("fill", hex);
+          path.setAttribute("stroke", "rgba(255,255,255,0.28)");
+          path.setAttribute("stroke-width", "1");
+          path.classList.add("segment-path");
+          path.addEventListener("click", () => {
+            if (selectedPathEl) selectedPathEl.classList.remove("selected");
+            path.classList.add("selected");
+            selectedPathEl = path;
+            svg.insertBefore(path, centerCircle);
+            selectColor(rgb.r, rgb.g, rgb.b, true);
+          });
+          svg.appendChild(path);
+          if (ringIdx === 2 && i === 14) { selectedPathEl = path; path.classList.add("selected"); }
+        }
+      });
+      centerCircle = document.createElementNS(ns, "circle");
+      centerCircle.setAttribute("cx", cx); centerCircle.setAttribute("cy", cy); centerCircle.setAttribute("r", 54);
+      centerCircle.setAttribute("stroke", "rgba(255,255,255,0.85)"); centerCircle.setAttribute("stroke-width", "4");
+      svg.appendChild(centerCircle);
+      centerText = document.createElementNS(ns, "text");
+      centerText.setAttribute("x", cx); centerText.setAttribute("y", cy + 5);
+      centerText.setAttribute("text-anchor", "middle"); centerText.setAttribute("font-size", "15");
+      centerText.setAttribute("font-weight", "700"); centerText.setAttribute("font-family", "monospace");
+      svg.appendChild(centerText);
+    }
+
+    function drawContinuousWheel(v = 100) {
+      const size = canvas.width, rMax = size / 2;
+      const img = ctx.createImageData(size, size), data = img.data;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const dx = x - rMax, dy = y - rMax, dist = Math.sqrt(dx * dx + dy * dy);
+          const idx = (y * size + x) * 4;
+          if (dist <= rMax) {
+            const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 450) % 360;
+            const rgb = hsvToRgb(hue, (dist / rMax) * 100, v);
+            data[idx] = rgb.r; data[idx + 1] = rgb.g; data[idx + 2] = rgb.b; data[idx + 3] = 255;
+          } else { data[idx + 3] = 0; }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    let isDragging = false;
+    function pickFromCanvas(clientX, clientY, saveHistory = false) {
+      const rect = canvas.getBoundingClientRect();
+      const rMax = rect.width / 2;
+      let dx = (clientX - rect.left) - rMax, dy = (clientY - rect.top) - rMax;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > rMax) { dx = (dx / dist) * rMax; dy = (dy / dist) * rMax; dist = rMax; }
+      reticle.style.left = `${rMax + dx}px`; reticle.style.top = `${rMax + dy}px`;
+      reticle.classList.remove("hidden");
+      const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 450) % 360;
+      const rgb = hsvToRgb(hue, (dist / rMax) * 100, currentV);
+      selectColor(rgb.r, rgb.g, rgb.b, saveHistory);
+    }
+
+    canvas.addEventListener("pointerdown", e => { isDragging = true; canvas.setPointerCapture(e.pointerId); pickFromCanvas(e.clientX, e.clientY, false); });
+    canvas.addEventListener("pointermove", e => { if (isDragging) pickFromCanvas(e.clientX, e.clientY, false); });
+    canvas.addEventListener("pointerup", e => { if (isDragging) { isDragging = false; pickFromCanvas(e.clientX, e.clientY, true); } });
+    brightnessSlider.addEventListener("input", () => { currentV = Number(brightnessSlider.value); brightnessVal.textContent = `${currentV}%`; drawContinuousWheel(currentV); });
+
+    function renderSwatches(container, rgbList) {
+      container.innerHTML = "";
+      rgbList.forEach(({ r, g, b }) => {
+        const hex = rgbToHex(r, g, b);
+        const div = document.createElement("div");
+        div.className = "swatch"; div.style.background = hex;
+        div.addEventListener("click", () => selectColor(r, g, b, true));
+        container.appendChild(div);
+      });
+    }
+
+    function renderHistory() {
+      historyRow.innerHTML = "";
+      historyColors.forEach(({ r, g, b, hex }) => {
+        const dot = document.createElement("div");
+        dot.className = "history-dot"; dot.style.background = hex;
+        dot.addEventListener("click", () => selectColor(r, g, b, false));
+        historyRow.appendChild(dot);
+      });
+    }
+
+    function selectColor(r, g, b, addToHistory = true) {
+      const hex = rgbToHex(r, g, b), hsl = rgbToHsl(r, g, b), hsv = rgbToHsv(r, g, b), cmyk = rgbToCmyk(r, g, b);
+      const cw = contrastRatio({ r, g, b }, { r: 255, g: 255, b: 255 });
+      const cb = contrastRatio({ r, g, b }, { r: 0, g: 0, b: 0 });
+      const bestText = cw >= cb ? "#FFFFFF" : "#111827";
+
+      previewBanner.style.background = hex; previewBanner.style.color = bestText;
+      previewHex.textContent = hex;
+      contrastWhite.textContent = `白字 ${cw.toFixed(1)}:1`;
+      contrastBlack.textContent = `黑字 ${cb.toFixed(1)}:1`;
+
+      if (centerCircle && centerText) {
+        centerCircle.setAttribute("fill", hex);
+        centerText.setAttribute("fill", bestText);
+        centerText.textContent = hex;
+      }
+
+      valHex.textContent = hex;
+      valRgb.textContent = `rgb(${r}, ${g}, ${b})`;
+      valHsl.textContent = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+      valHsv.textContent = `hsv(${hsv.h}, ${hsv.s}%, ${hsv.v}%)`;
+      valCmyk.textContent = `cmyk(${cmyk.c}%, ${cmyk.m}%, ${cmyk.y}%, ${cmyk.k}%)`;
+
+      renderSwatches(harmComp, [hslToRgb(hsl.h + 180, hsl.s, hsl.l)]);
+      renderSwatches(harmAnalog, [hslToRgb(hsl.h - 30, hsl.s, hsl.l), hslToRgb(hsl.h + 30, hsl.s, hsl.l)]);
+      renderSwatches(harmTriad, [hslToRgb(hsl.h + 120, hsl.s, hsl.l), hslToRgb(hsl.h + 240, hsl.s, hsl.l)]);
+
+      if (addToHistory) {
+        historyColors = [{ r, g, b, hex }, ...historyColors.filter(c => c.hex !== hex)].slice(0, 10);
+        renderHistory();
+      }
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg; toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1500);
+    }
+
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const text = document.getElementById(btn.dataset.copy).textContent;
+        if (window.AndroidBridge && window.AndroidBridge.copyToClipboard) {
+          window.AndroidBridge.copyToClipboard(text);
+          showToast(`已复制: ${text}`);
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => showToast(`已复制: ${text}`));
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand("copy"); ta.remove();
+          showToast(`已复制: ${text}`);
+        }
+      });
+    });
+
+    const btnSegmented = document.getElementById("btnSegmented");
+    const btnContinuous = document.getElementById("btnContinuous");
+    const btnTheme = document.getElementById("btnTheme");
+
+    btnSegmented.addEventListener("click", () => {
+      btnSegmented.classList.add("active"); btnContinuous.classList.remove("active");
+      svg.classList.remove("hidden"); canvas.classList.add("hidden");
+      reticle.classList.add("hidden"); brightnessWrap.classList.add("hidden");
+    });
+
+    btnContinuous.addEventListener("click", () => {
+      btnContinuous.classList.add("active"); btnSegmented.classList.remove("active");
+      svg.classList.add("hidden"); canvas.classList.remove("hidden");
+      brightnessWrap.classList.remove("hidden"); drawContinuousWheel(currentV);
+    });
+
+    btnTheme.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+      btnTheme.textContent = isDark ? "🌙 深色" : "☀️ 浅色";
+    });
+
+    buildSegmentedWheel();
+    const initRgb = hslToRgb(210, 92, 55);
+    selectColor(initRgb.r, initRgb.g, initRgb.b, true);
+  </script>
+</body>
+</html>
