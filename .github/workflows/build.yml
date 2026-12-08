@@ -3,7 +3,7 @@ name: 云端自动解压并打包手机App (APK)
 on:
   push:
     paths:
-      - 'color-wheel-android-app.zip'
+      - '*.zip'
   workflow_dispatch:
 
 permissions:
@@ -19,10 +19,11 @@ jobs:
 
       - name: 2. 云端自动解压压缩包并提交到仓库
         run: |
-          if [ -f "color-wheel-android-app.zip" ]; then
-            echo "检测到 color-wheel-android-app.zip，开始云端解压..."
-            unzip -o color-wheel-android-app.zip -d .
-            rm -f color-wheel-android-app.zip
+          ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "检测到压缩包: $ZIP_FILE，开始云端解压..."
+            unzip -o "$ZIP_FILE" -d .
+            rm -f "$ZIP_FILE"
 
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -31,8 +32,11 @@ jobs:
               git commit -m "chore: 云端自动解压圆形色彩表App源码"
               git push
             fi
+          elif [ ! -f "settings.gradle" ]; then
+            echo "错误：仓库根目录既没有 .zip 压缩包，也没有解压后的源码，请先上传压缩包！"
+            exit 1
           else
-            echo "未检测到新的 zip 文件，直接使用仓库内已解压的源码构建。"
+            echo "使用仓库内已解压的源码构建。"
           fi
 
       - name: 3. 配置 JDK 17 环境
